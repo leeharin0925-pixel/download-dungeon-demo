@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Download Dungeon RPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet"/>
+<style>
+:root { color-scheme: dark; }
+body { margin:0; min-height:100vh; color:rgba(255,255,255,0.9); background:#06050a; font-family: VT323, Malgun Gothic, sans-serif; }
+#root { max-width:920px; margin:0 auto; padding:1.75rem 1rem 2.5rem; position:relative; z-index:1; }
+.dungeon--rpg {
+  --ink:#0e0a12; --stone:#1a1520; --stone2:#252030; --gold:#c9a227; --gold2:#8a7020;
+  --blood:#7a2840; --ember:#e85d4c; --slime:#4ecf7a; --ghost:rgba(248,240,255,0.08);
+  --text:#e6dce8; --muted:#9a90a8;
+  font-size:1.375rem; line-height:1.35; color:var(--text);
+}
+.pixelFont { font-family:'Press Start 2P',monospace; }
+.pixelFont-pill { font-family:'Press Start 2P',monospace; font-size:0.45rem; line-height:1.9; }
+.pixelFont-medium { font-family:'Press Start 2P',monospace; font-size:0.7rem; line-height:1.6; }
+.pixelFont-large { font-family:'Press Start 2P',monospace; font-size:clamp(1.1rem,4vw,1.85rem); line-height:1.4; }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:0.01ms!important; animation-iteration-count:1!important; transition-duration:0.01ms!important; } .levelUpOverlay__flash { opacity:0!important; } }
+.rpgIconWrap { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; image-rendering:pixelated; image-rendering:crisp-edges; flex-shrink:0; }
+.rpgIcon { display:block; overflow:visible; }
+.levelUpOverlay { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; background:radial-gradient(circle at 50% 40%,transparent 0%,rgba(15,6,20,0.92) 65%); animation:lvlFadeIn 0.35s ease-out both; }
+.levelUpOverlay__flash { position:absolute; inset:-20%; background:radial-gradient(circle at 50% 50%,rgba(255,218,120,0.45),transparent 55%); opacity:0; animation:lvlFlash 0.55s ease-out both; pointer-events:none; }
+@keyframes lvlFadeIn { from { opacity:0; } }
+@keyframes lvlFlash { 0% { opacity:0.9; transform:scale(0.82); } 100% { opacity:0; transform:scale(1.15); } }
+.levelUpCard { position:relative; z-index:1; padding:1.75rem 2.25rem 1.5rem; text-align:center; background:linear-gradient(168deg,#2a2235 0%,#141018 92%); border:4px solid var(--gold2); box-shadow:0 0 0 2px var(--gold),0 18px 50px rgba(0,0,0,0.75),inset 0 0 50px rgba(100,60,120,0.12); animation:lvlCardPop 0.55s cubic-bezier(0.22,1.12,0.36,1) both; }
+@keyframes lvlCardPop { 0% { opacity:0; transform:scale(0.6) rotate(-3deg); } 70% { transform:scale(1.06) rotate(1deg); } 100% { opacity:1; transform:scale(1) rotate(0); } }
+.levelUpCard__pre { margin:0 0 0.6rem; font-size:1.35rem; color:var(--muted); }
+.levelUpCard__title { margin:0 0 0.75rem; color:#ffe8b0; text-shadow:0 0 12px rgba(255,200,80,0.55),3px 3px 0 #4a3510,-1px -1px 0 #2a1a08; letter-spacing:0.06em; animation:lvlShine 0.9s ease-in-out alternate infinite both; }
+@keyframes lvlShine { from { filter:brightness(1); } to { filter:brightness(1.2); } }
+.levelUpCard__lv { margin:0; color:#9af0c8; text-shadow:2px 2px 0 #1e3028; }
+.levelUpCard__gems { display:flex; justify-content:center; gap:10px; margin-top:1rem; }
+.levelUpCard__gems span { width:10px; height:10px; background:#6ee0ff; box-shadow:inset 1px 1px 0 #eafcff,0 0 12px rgba(110,224,255,0.45); image-rendering:pixelated; animation:lvlGemBob 1.1s ease-in-out infinite alternate; }
+.levelUpCard__gems span:nth-child(2) { animation-delay:0.2s; background:var(--gold); box-shadow:inset 1px 1px 0 #fff4c8,0 0 12px rgba(201,162,39,0.45); }
+.levelUpCard__gems span:nth-child(3) { animation-delay:0.4s; background:#be7aff; box-shadow:inset 1px 1px 0 #eed8ff,0 0 12px rgba(190,122,255,0.45); }
+@keyframes lvlGemBob { from { transform:translateY(0); } to { transform:translateY(-6px); } }
+.dungeon__vignette { pointer-events:none; position:fixed; inset:0; z-index:0; background:radial-gradient(ellipse at 50% 0%,rgba(80,40,100,0.22),transparent 50%),radial-gradient(circle at 50% 100%,rgba(15,8,20,0.55),transparent 42%),repeating-linear-gradient(90deg,transparent,transparent 2px,rgba(0,0,0,0.04) 2px,rgba(0,0,0,0.04) 4px),linear-gradient(#0a0810,#07060d); }
+.dungeon__frame { position:relative; margin-bottom:1.15rem; background:linear-gradient(180deg,var(--stone2),var(--stone)); padding:3px; box-shadow:0 0 0 1px rgba(0,0,0,0.8),0 14px 32px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.05); }
+.dungeon__frame::before { content:''; position:absolute; inset:0; border:3px ridge rgba(201,162,39,0.35); pointer-events:none; }
+.dungeon__frameInner { padding:0.95rem 1rem 1rem; background:radial-gradient(circle at 30% -10%,rgba(90,50,80,0.12),transparent 45%); border:2px solid #0c0a10; }
+.dungeon__hero { margin-bottom:1.5rem; position:relative; }
+.dungeon__heroCharacters { display:flex; gap:1rem; justify-content:center; margin-bottom:1rem; filter:drop-shadow(0 5px 0 rgba(0,0,0,0.45)); flex-wrap:wrap; }
+.dungeon__heroCharacter { margin:0; width:92px; height:92px; padding:6px; border:3px solid rgba(201,162,39,0.5); background:linear-gradient(180deg,rgba(56,40,68,0.95),rgba(28,20,36,0.95)); box-shadow:inset 0 0 0 2px rgba(0,0,0,0.35),0 6px 0 rgba(7,4,10,0.75); animation:monstFloat 4s ease-in-out infinite; }
+.dungeon__heroCharacter:nth-child(2) { animation-delay:0.45s; }
+.dungeon__heroCharacter:nth-child(3) { animation-delay:0.95s; }
+.dungeon__heroCharacter img { width:100%; height:100%; object-fit:contain; image-rendering:pixelated; image-rendering:crisp-edges; }
+@keyframes monstFloat { 50% { transform:translateY(-5px); } }
+.dungeon__badge { display:table; margin:0 auto 1rem; padding:0.45rem 0.85rem; color:var(--gold); background:var(--stone2); border:3px solid var(--gold2); letter-spacing:0.06em; box-shadow:inset 2px 2px 0 rgba(255,255,255,0.04),0 2px 8px rgba(0,0,0,0.4); }
+.dungeon__title { margin:0; text-align:center; font-weight:normal; font-size:clamp(0.9rem,2.85vw,1.25rem); line-height:1.65; color:#fde9c4; text-shadow:2px 2px 0 #2f1f50,0 0 24px rgba(255,200,100,0.15); letter-spacing:0.03em; }
+.dungeon__subtitle { margin:0.9rem auto 0; max-width:48ch; text-align:center; color:var(--muted); font-size:1.25rem; }
+.dungeon__warn { display:flex; align-items:flex-start; gap:1rem; padding:0.95rem 1.1rem; margin-bottom:1.2rem; border:3px dashed rgba(201,162,39,0.5); background:rgba(50,32,20,0.55); color:#f2dcbc; font-size:1.28rem; box-shadow:inset 0 0 28px rgba(0,0,0,0.25); }
+.dungeon__warnIcon { align-self:center; }
+.dungeon__warnText { flex:1; }
+.dungeon__warn code { color:var(--gold); background:rgba(0,0,0,0.35); padding:0.1rem 0.35rem; border:1px solid rgba(201,162,39,0.35); font-family:inherit; font-size:1em; }
+.dungeon__levelRow { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.dungeon__lv { color:#9beecc; text-shadow:0 0 12px rgba(80,200,150,0.25),2px 2px 0 #122016; }
+.dungeon__xpnums { font-variant-numeric:tabular-nums; font-size:1.4rem; color:var(--muted); }
+.dungeon__xpLabel { color:var(--gold); }
+.dungeon__xpfrac { color:var(--text); }
+.dungeon__xpnums--pulse { animation:xpPulse 0.9s ease-in-out infinite alternate; }
+@keyframes xpPulse { from { text-shadow:0 0 0 transparent; color:var(--muted); } to { color:#ffe082; text-shadow:0 0 10px rgba(255,200,100,0.45); } }
+.dungeon__bar { position:relative; margin-top:0.95rem; height:20px; border:3px solid #0c0810; background:linear-gradient(#1a1620 0%,#262030 55%,#1a161e 56%,#302838 100%); box-shadow:inset 0 2px 6px rgba(0,0,0,0.6); }
+.dungeon__barBack { position:absolute; inset:2px; background:repeating-linear-gradient(90deg,transparent 0,transparent 4px,rgba(255,255,255,0.02) 4px,rgba(255,255,255,0.02) 8px); }
+.dungeon__barChunks { position:absolute; inset:3px; display:grid; grid-template-columns:repeat(18,1fr); gap:2px; }
+.dungeon__barChunk { background:rgba(20,12,24,0.85); border:1px solid rgba(0,0,0,0.5); box-shadow:inset 0 -2px rgba(255,255,255,0.04); transition:background 0.35s ease,box-shadow 0.35s ease; }
+.dungeon__barChunk.on { background:linear-gradient(180deg,#7ef0c8,#31986a); border-color:#1c5a42; box-shadow:0 0 8px rgba(100,240,180,0.35),inset 0 -2px rgba(0,0,0,0.2); }
+.dungeon__stats { margin:1rem 0 0; display:flex; flex-wrap:wrap; gap:0.5rem; font-size:1.2rem; color:var(--muted); }
+.dungeon__pill { padding:0.2rem 0.55rem; background:rgba(0,0,0,0.35); border:2px solid rgba(255,255,255,0.08); }
+.dungeon__pill strong { margin-left:0.35rem; color:var(--gold); font-weight:normal; }
+.dungeon__actions { display:flex; flex-wrap:wrap; gap:0.95rem; margin-bottom:1.05rem; justify-content:center; }
+.dungeon__btn { border-radius:0; display:inline-flex; align-items:center; gap:0.55rem; border:3px solid rgba(140,120,155,0.45); padding:0.45rem 0.95rem; font-size:1.45rem; font-weight:normal; font-family:inherit; background:linear-gradient(168deg,#3c3347 0%,#2a2233 92%); color:#fff7ff; cursor:pointer; box-shadow:0 5px 0 #120910,0 10px 20px rgba(0,0,0,0.4); transition:transform 0.06s ease,box-shadow 0.15s ease,border-color 0.15s ease,filter 0.15s ease; }
+.dungeon__btnText { display:inline-block; color:#fff7ff!important; -webkit-text-fill-color:#fff7ff; opacity:1!important; }
+.dungeon__btn:hover:not(:disabled) { transform:translateY(-2px); border-color:rgba(200,224,255,0.72); filter:brightness(1.13); box-shadow:0 6px 0 #120910,0 14px 24px rgba(0,0,0,0.5),0 0 18px rgba(170,150,220,0.3); }
+.dungeon__btn:active:not(:disabled) { transform:translateY(2px); box-shadow:0 2px 0 #120910; }
+.dungeon__btn:disabled { opacity:0.45; cursor:not-allowed; transform:none; }
+.dungeon__btn.primary { background:linear-gradient(168deg,#294d26 5%,#1a3220 94%); border-color:rgba(120,200,120,0.45); color:#f4fff4; box-shadow:0 5px 0 #081208,0 12px 24px rgba(40,60,20,0.35),inset 0 2px rgba(255,255,255,0.06); }
+.dungeon__btn--violet { background:linear-gradient(168deg,#4b2d5c 5%,#2d1b3d 94%); border-color:rgba(190,140,220,0.55); }
+.dungeon__btn--danger { background:linear-gradient(168deg,#5c1f1f 5%,#3d1212 94%); border-color:rgba(232,93,76,0.55); color:#ffbbb4!important; }
+.dungeon__btn--sm { padding:0.25rem 0.65rem; font-size:1.15rem; }
+.dungeon__btnIcon { filter:contrast(1.05) saturate(1.08); }
+.dungeon__err { margin:0 0 1rem; padding:0.55rem 0.85rem; border:3px solid rgba(232,93,76,0.55); background:rgba(80,20,32,0.45); color:#ffbbb4; font-size:1.32rem; }
+.dungeon__h2 { margin:0 0 0.85rem; font-size:1.52rem; font-weight:normal; letter-spacing:0.06em; color:var(--gold); text-transform:lowercase; }
+.dungeon__h2::first-letter { text-transform:uppercase; }
+.dungeon__h3 { margin:0 0 0.5rem; font-size:1.24rem; font-weight:normal; color:#ddc3f2; }
+.dungeon__muted { margin:0; color:var(--muted); font-size:1.24rem; }
+.dungeon__path { margin:0 0 0.5rem; font-size:1.22rem; word-break:break-all; color:var(--muted); }
+.dungeon__pathLabel { display:inline-block; padding:0.05rem 0.38rem; margin-right:0.4rem; font-size:1.06rem; color:var(--blood); background:rgba(0,0,0,0.38); border:2px solid rgba(122,40,64,0.45); vertical-align:middle; }
+.dungeon__path code { font-size:inherit; color:#d8c8dc; }
+.dungeon__summary { margin:0 0 0.9rem; font-size:1.26rem; color:var(--muted); }
+.dungeon__summary strong { color:var(--text); }
+.dungeon__summary code { font-size:1.06rem; color:var(--gold); }
+.dungeon__tableWrap { max-height:300px; overflow:auto; border:3px solid #0f0c14; background:rgba(0,0,0,0.2); }
+.dungeon__table { width:100%; border-collapse:collapse; font-size:1.22rem; }
+.dungeon__table thead { position:sticky; top:0; background:linear-gradient(180deg,#2f2838 0%,#282030 92%); }
+.dungeon__table th.colIcon { width:48px; text-align:center; }
+.dungeon__table td.colIcon { text-align:center; vertical-align:middle; width:48px; }
+.dungeon__table th,.dungeon__table td { padding:0.42rem 0.45rem; border-bottom:2px solid rgba(0,0,0,0.35); }
+.dungeon__table th { font-weight:normal; color:#b8aab8; }
+.dungeon__table td { color:var(--text); }
+.dungeon__cellName { max-width:min(340px,48vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dungeon__typeTag { display:inline-block; padding:0.06rem 0.35rem; font-size:1rem; color:var(--muted); background:rgba(0,0,0,0.38); border:2px solid rgba(255,255,255,0.06); }
+.dungeon__panel--log .dungeon__log { list-style:none; padding:0; margin:0; }
+.dungeon__log li { position:relative; margin-bottom:0.52rem; padding-left:1.85rem; color:var(--muted); }
+.dungeon__logBullet { position:absolute; left:0; top:0.45rem; width:14px; height:14px; background:var(--blood); clip-path:polygon(50% 0%,100% 44%,80% 100%,20% 100%,0% 44%); }
+.dungeon__insightGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:0.8rem; }
+.dungeon__insightCard { border:2px solid rgba(173,133,208,0.32); background:linear-gradient(180deg,rgba(48,30,62,0.35),rgba(16,11,22,0.4)); padding:0.7rem; }
+.dungeon__threatList { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.42rem; }
+.dungeon__threatList li { border:1px solid rgba(255,255,255,0.08); background:rgba(0,0,0,0.24); padding:0.42rem 0.5rem; display:flex; flex-direction:column; gap:0.12rem; }
+.dungeon__threatTitle { color:#f0e8ff; font-size:1.18rem; word-break:break-all; }
+.dungeon__threatMeta { color:#b8a7c8; font-size:1.02rem; word-break:break-all; }
+.dungeon__scoreBadge { display:inline-block; margin-left:0.25rem; font-size:0.92rem; color:#f8dca2; border:1px solid rgba(220,170,70,0.65); background:rgba(60,36,10,0.5); padding:0.01rem 0.32rem; }
+.dungeon__scoreBadge--danger { background:rgba(80,20,20,0.6)!important; color:#f09595!important; border-color:rgba(232,93,76,0.6)!important; }
+.dungeon__foot { margin-top:0.85rem; padding:1.2rem; border:3px solid rgba(201,162,39,0.25); background:rgba(10,8,16,0.55); font-size:1.06rem; color:#7f748c; }
+.dungeon__foot strong { color:var(--gold); font-weight:normal; }
+.dungeon__foot code { color:#aab0c8; }
+.dungeon__toastWrap { position:fixed; top:1rem; right:1rem; z-index:2000; display:flex; flex-direction:column; gap:8px; max-width:320px; }
+.dungeon__toast { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:2px solid; animation:toastIn 0.3s ease-out both; }
+@keyframes toastIn { from { opacity:0; transform:translateX(40px); } }
+.dungeon__toast--danger { background:#2a0f0f; border-color:#7a2020; }
+.dungeon__toast--warn { background:#2a1f08; border-color:#7a5010; }
+.dungeon__toast--success { background:#0f2a18; border-color:#207a40; }
+.dungeon__toastIcon { font-size:1.3rem; flex-shrink:0; }
+.dungeon__toastBody { flex:1; }
+.dungeon__toastTitle { margin:0 0 2px; font-size:1.15rem; color:#f0e8ff; }
+.dungeon__toastMeta { margin:0; font-size:1rem; color:#9a90a8; }
+.dungeon__toastClose { background:none; border:none; color:#9a90a8; cursor:pointer; font-size:1rem; padding:0; flex-shrink:0; font-family:inherit; }
+.dungeon__achievements { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; }
+.dungeon__ach { display:flex; align-items:center; gap:10px; padding:10px 12px; border:2px solid rgba(255,255,255,0.08); background:rgba(0,0,0,0.25); }
+.dungeon__ach--locked { opacity:0.45; filter:grayscale(0.8); }
+.dungeon__ach--unlocked { border-color:var(--gold2); background:rgba(30,24,8,0.6); }
+.dungeon__ach--new { animation:achPop 0.5s cubic-bezier(0.22,1.12,0.36,1) both; border-color:var(--gold)!important; box-shadow:0 0 12px rgba(201,162,39,0.4); }
+@keyframes achPop { 0% { transform:scale(0.8); opacity:0; } 70% { transform:scale(1.06); } 100% { transform:scale(1); opacity:1; } }
+.dungeon__achIcon { font-size:1.6rem; flex-shrink:0; }
+.dungeon__achInfo { flex:1; }
+.dungeon__achName { margin:0 0 2px; font-size:1.15rem; color:#fde9c4; }
+.dungeon__ach--locked .dungeon__achName { color:#7a6888; }
+.dungeon__achDesc { margin:0; font-size:1rem; color:#7a6888; }
+.dungeon__achBadge { display:inline-block; margin-top:3px; font-size:0.9rem; padding:1px 6px; background:rgba(60,40,8,0.8); color:var(--gold); border:1px solid var(--gold2); }
+.dungeon__statsGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin-bottom:1rem; }
+.dungeon__statCard { background:rgba(0,0,0,0.3); border:2px solid rgba(255,255,255,0.08); padding:10px; text-align:center; }
+.dungeon__statVal { margin:0 0 4px; font-size:1.5rem; color:#9beecc; }
+.dungeon__statLabel { margin:0; font-size:1rem; color:#7a6888; }
+.dungeon__barChart { background:rgba(0,0,0,0.2); border:2px solid rgba(255,255,255,0.06); padding:10px 12px; }
+.dungeon__barRow { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.dungeon__barLabel { font-size:1.1rem; color:#9a90a8; width:48px; text-align:right; flex-shrink:0; }
+.dungeon__barTrack { flex:1; height:14px; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.06); }
+.dungeon__barFill { height:100%; background:linear-gradient(90deg,#4ecf7a,#31986a); transition:width 0.6s ease; }
+.dungeon__barNum { font-size:1.1rem; color:var(--gold); width:36px; flex-shrink:0; }
+.dungeon__rowStale { background:rgba(80,20,20,0.2); }
+.dungeon__idleTag { display:inline-block; margin-left:6px; font-size:0.9rem; padding:0 5px; background:rgba(120,30,20,0.5); color:#f09595; border:1px solid rgba(232,93,76,0.4); vertical-align:middle; }
+.dungeon__confirmOverlay { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; background:rgba(10,6,16,0.88); }
+.dungeon__confirmBox { padding:1.75rem 2rem; background:linear-gradient(168deg,#2a1a1a 0%,#180e0e 92%); border:4px solid rgba(232,93,76,0.6); box-shadow:0 0 0 2px rgba(180,50,40,0.4),0 20px 50px rgba(0,0,0,0.8); max-width:480px; width:90%; animation:lvlCardPop 0.35s cubic-bezier(0.22,1.12,0.36,1) both; }
+.dungeon__confirmTitle { margin:0 0 0.6rem; font-size:1.5rem; color:#ffbbb4; }
+.dungeon__confirmSub { margin:0 0 0.8rem; font-size:1.2rem; color:var(--muted); }
+.dungeon__confirmList { list-style:none; padding:0.5rem 0.75rem; margin:0 0 1.2rem; font-size:1.1rem; color:#f0e0e0; border:2px solid rgba(232,93,76,0.25); background:rgba(0,0,0,0.3); max-height:160px; overflow:auto; }
+.dungeon__confirmList li { padding:0.2rem 0; border-bottom:1px solid rgba(255,255,255,0.06); word-break:break-all; }
+.dungeon__confirmBtns { display:flex; gap:0.8rem; flex-wrap:wrap; }
+.dungeon__recHeader { display:flex; align-items:center; justify-content:space-between; gap:0.8rem; margin-bottom:0.6rem; flex-wrap:wrap; }
+.dungeon__checkAll { display:flex; align-items:center; gap:0.45rem; font-size:1.2rem; color:var(--muted); cursor:pointer; }
+.dungeon__checkAll input { width:16px; height:16px; accent-color:var(--ember); cursor:pointer; }
+.dungeon__threatItem--checked { background:rgba(120,30,20,0.35)!important; border-color:rgba(232,93,76,0.4)!important; }
+.dungeon__threatCheck { display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer; }
+.dungeon__threatCheck input { margin-top:0.25rem; width:14px; height:14px; accent-color:var(--ember); cursor:pointer; flex-shrink:0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const CALICO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQCAYAAACAvzbMAAAABmJLR0QA/wD/AP+gvaeTAAAGzklEQVR4nO3doWudVxjA4WQNgcHMKq8q0xGjVNTMVkaMrWq6ulODmtKKwdSqq6e2URE56mYqJ66qGFVXVg0GZSP7CxrY7+vHm5s8jw3fPW+4h/w4cE/uwQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQHM4PcB1t9lszifXf3H/eHL5g7vP3tiDC0zvn2m73c7+GfTR9AAA7CcBASAREAASAQEgERAAEgEBIBEQAJKj6QG42Nnjx4ueP33y5ANNAv+f/Xu1OYEAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAcTg9w3W02m/PJ9V/cP55c/uDuszf24ALT+2fabrezfwY5gQCQCAgAiYAAkAgIAImAAJAICACJgACQ+Az1sOv+Of7LbvqeDBdzj2iWEwgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAydH0AKzrt+//nR5hkXuPbkyPMOqTz/+eHmGRv/74eHoEVuQEAkAiIAAkAgJAIiAAJAICQCIgACQCAkDiHggX+uLbd4ue//3H4w80CYX3jzU5gQCQCAgAiYAAkAgIAImAAJAICACJgACQXPp7IG/fvj2fnmFNJycn0yMAJE4gACQCAkAiIAAkAgJAIiAAJAICQCIgACSX/h4Is3wfxH7z/rEmJxAAEgEBIBEQABIBASAREAASAQEgERAAEvdArrh7j26s+vrb7Xbd1z9d9eWvvddPb0+PwB5zAgEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIPF9IFxpf/7wy+j6n3339ej6sCYnEAASAQEgERAAEgEBIBEQABIBASAREACSS38P5NOXL6dHWNXZ2dno+qenp6Prs9+Ovvl10fP//PTVoudfPbx1vuT5pfMvdefOncPRARZyAgEgERAAEgEBIBEQABIBASAREAASAQEgufT3QK66634P4/nz54uef/DgwYU/v+zfx7H277+2pfc4pu37PYxpTiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACT+F/6wzWZzPj3DEtvtdnoEFnj99Pbo+l/+/G50/d1u52/gAk4gACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACRH0wOw305OTkbX3263o+uv7fXT29MjwHs5gQCQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAcTQ8AXF8v7h8vev7uszeHH2gUAicQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAkqPpAdhvu93ucHL9mzdvTi6/9149vHU+PQP7ywkEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC4Mv4DRwRlBES1t6UAAAAASUVORK5CYII=';
+const GREY = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQCAYAAACAvzbMAAAABmJLR0QA/wD/AP+gvaeTAAAGfklEQVR4nO3dwXHiShRA0fEvJ0AKTgFCmFwIwdp5i0MgDy8nBEjBKSgEJgP7z5VdbYlz9qAHJetWV9HuX78AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJqH0QPcu9PpdBs9w0jTNLkHF3D/uH9G+m/0AACsk4AAkAgIAImAAJAICACJgACQCAgAyePoAfjY791u0ev/zPMXTQL/zv27bVYgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkzgP54ZyHwJq5f7fNCgSAREAASAQEgERAAEgEBIBEQABIBASAxD6QwXa73egRhjqfz7fRMwCNFQgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAyePoAfjZrtfr6BEW2e/3Q6/v+2PLrEAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEicB8KH3t7eRo+wyOjzLHx/bJkVCACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAifNAgM06nU6373z/aZoevvP9fzorEAASAQEgERAAEgEBIBEQABIBASAREAAS+0D40MvLy+gRVs33x5ZZgQCQCAgAiYAAkAgIAImAAJAICACJgACQ2AfCpu3fx17/+jT2+vCdrEAASAQEgERAAEgEBIBEQABIBASAREAASFa/D+RyudxGz7Bm1+t19Ais2H6/H3r98/n84d//PM/fev2lz5/D4fDwVbOMYAUCQCIgACQCAkAiIAAkAgJAIiAAJAICQLLq3yBvwWe/Y9+69/dlB3Y8Pa37wI17//xrdzwe7/oZagUCQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkCy+f9lf7lc7vq8jc9cr9fRI7Bi+/1+6PVH37+fff7D4bDpZ6wVCACJgACQCAgAiYAAkAgIAImAAJAICADJpn+jvAbn89k+Fe7WPM+LXr/b7b5okuZ4PN71M9QKBIBEQABIBASAREAASAQEgERAAEgEBIDkcfQAANXSfSTTNN31Po6lrEAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEicBzLY8XhcdB7B6XS6fdUsAP/CCgSAREAASAQEgERAAEgEBIBEQABIBASAxD4QYJhpmhbtg2IsKxAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREACSx9EDsMw8z6NHWOT19fVh9Axr9vz8fBs9A/fLCgSAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP6Hv/WjaH+A522+AAAAAElFTkSuQmCC';
+const SHIH = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQCAYAAACAvzbMAAAABmJLR0QA/wD/AP+gvaeTAAAITUlEQVR4nO3dMVIj6RmAYXCNs000RyCbzFXa0CEcYYgcD0eAIzBHYGJHzBGY0OFS5WwzHWE62cwBG6/tlZhXNH9LPE8q1P0jEG99tLr75AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4KaejF8Cyffz48Wn0Grb5+vXrQf8On5+fL/r1/fbt20G/vszrL6MXAMBhEhAAEgEBIHk3egEAuzz9erL1WNHpB8dzRzCBAJAICACJgACQ+L/hTJ5+Pfll2+OnH05+fs521uv10PMEzs7ORu7+5Pr6euj+53ZzczN0/9M0Dd3/Lo+Pj6cnJ46BLJUJBIBEQABIBASAxHkgwKv75Z+Pz/3SZx0D/O9jJI6JvA4TCACJgACQCAgAiWMgz7TrvI7/fcLJhx/Z3nPPCwFYChMIAImAAJAICACJYyDAq/v5H+tnfZ1rYS2bCQSAREAASAQEgMT/DWdyLPcD2eX29nb0EtjD6PuR7OIYyLKZQABIBASAREAASJwHAiyeYxzLZAIBIBEQABIBASBxDGQm7u8BHDsTCACJgACQCAgAiYAAkAgIAImAAJAICACJ68ss3MPDw6LvBwJzuri48DdqwUwgACQCAkAiIAAkAgJAIiAAJAICQCIgACRH/xnr9Xo99DyK6+vrWbe/Wq1m3T7MaZqmWbf/+fPnWbe/y+Pj41H/jTWBAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQvBu9AMa6vLwcvYSt7u/vRy9hKD8flswEAkAiIAAkAgJA4hgIf/D9+/e9nv/+/fsXWgn/j58PS2ICASAREAASAQEgOfpjINM0jV4CMIj3/7xMIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACRHfy0sfoz7RSybnw9LYgIBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgcS2swf7+0097Pf+vL7QOKP625/P/s+fv/79++23PFbAPEwgAiYAAkAgIAImAAJAICACJgACQCAgAifNA3rj7+/uh+//y5ctejx+78/PzrY9/+vTplVbyNt3d3e27iadtD15cXJzuu4ORTCAAJAICQCIgACQCAkAiIAAkPoXFop2dnb3q/jabzdbHl7YeGMkEAkBiAhls3/sZrFarF1oJ/Lh/7/n8yf08DpoJBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIDE1XhZtKXdD2Np64GRTCAAJCYQ4M26vb0dvYSDZgIBIBEQABIBASAREAASAQEgERAAEgEBIHEeCLN6fHzc+vh6vZ51/3Nvf5dd3//c2x/9/R+6aZpGL2HRTCAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkroXFUNdz72Dma1Htcj7z9j/PvH3YxgQCQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJA4lpYzGq9Xm//gsHXqjp0O1/fI7darbY+fnd3t/XxaZpecjlvjgkEgERAAEgEBIDEMRCWbbMZvYKxzs5GrwD+lAkEgERAAEgEBIDEMZCZ3dzc7PX8XZ9jh0O26zyOq6urrY/v+/7Ytf9ddq1vs9mc7rWDhTOBAJAICACJgACQOAbCUN92XMvp/I2fB7Lr9YGRTCAAJAICQCIgACQCAkAiIAAkAgJAIiAAJM4DYdG+ffw4egnAnzCBAJAICACJgACQOAYyM/fzgM77Z9lMIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkzgNhL6vVaq/nT9P0Qis5TF4/DpkJBIBEQABIBASAREAASAQEgERAAEgEBIDEeSALt+/n/Pc9z+DQef32c+iv39XV1dD9HzsTCACJgACQCAgAiYAAkAgIAImAAJAICADJmz8P5Pb2dtbt7/oc/ejPycMh2/X+mvv9fXNzM+v2l84EAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQPJu9ALmttlsTnd8ydOrLAQ4Os/4+3LUTCAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJAICQCIgACQCAkAiIAAkAgJAIiAAJKejF3DsHh4enkavAd6qi4sLf+NmZAIBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASAREAASAQEgERAAEgEBIBEQABIBASB5N3oBx26aptFLmNXl5aX7LRyw+/t796shM4EAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAkAgIAImAAJAICACJgACQCAgAiYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAz/A415dkYUn0mgAAAAABJRU5ErkJggg==';
+
+const SAVE_KEY = 'download-dungeon-save-v2';
+
+// ── mock 데이터 ──────────────────────────────────────────
+const MOCK_SCAN = {
+  root: 'C:/Users/자두/Downloads',
+  items: [
+    { name: '강아지사진모음.zip', isDirectory: false, ext: '.zip', size: 52428800, mtimeMs: Date.now() - 95*864e5 },
+    { name: 'report_final_진짜최종.pdf', isDirectory: false, ext: '.pdf', size: 2621440, mtimeMs: Date.now() - 3*864e5 },
+    { name: 'report_final_진짜최종2.pdf', isDirectory: false, ext: '.pdf', size: 2621440, mtimeMs: Date.now() - 4*864e5 },
+    { name: 'chrome_setup.exe', isDirectory: false, ext: '.exe', size: 1258291, mtimeMs: Date.now() - 60*864e5 },
+    { name: 'zoom_installer.exe', isDirectory: false, ext: '.exe', size: 3145728, mtimeMs: Date.now() - 45*864e5 },
+    { name: 'kakao_bg.jpg', isDirectory: false, ext: '.jpg', size: 524288, mtimeMs: Date.now() - 120*864e5 },
+    { name: '영상편집_v3.mp4', isDirectory: false, ext: '.mp4', size: 314572800, mtimeMs: Date.now() - 10*864e5 },
+    { name: 'meeting_notes.txt', isDirectory: false, ext: '.txt', size: 8192, mtimeMs: Date.now() - 2*864e5 },
+    { name: 'DungeonSorted', isDirectory: true, ext: '', size: 0, mtimeMs: Date.now() - 864e5 },
+    { name: 'screenshot_2024.png', isDirectory: false, ext: '.png', size: 1048576, mtimeMs: Date.now() - 200*864e5 },
+    { name: 'bgm_loop.mp3', isDirectory: false, ext: '.mp3', size: 4194304, mtimeMs: Date.now() - 80*864e5 },
+    { name: 'index.html', isDirectory: false, ext: '.html', size: 12288, mtimeMs: Date.now() - 5*864e5 },
+  ]
+};
+
+const MOCK_ANALYZE = {
+  root: MOCK_SCAN.root,
+  scannedFileCount: 11,
+  duplicateGroups: [
+    { name: 'report_final_진짜최종.pdf', size: 2621440, count: 2, files: ['report_final_진짜최종.pdf','report_final_진짜최종2.pdf'] },
+  ],
+  recommendations: [
+    { name: 'screenshot_2024.png', size: 1048576, atimeMs: Date.now()-200*864e5, score: 92, reasons:['200일 미접근','중복 의심'] },
+    { name: 'chrome_setup.exe', size: 1258291, atimeMs: Date.now()-60*864e5, score: 85, reasons:['60일 미접근','설치파일'] },
+    { name: 'zoom_installer.exe', size: 3145728, atimeMs: Date.now()-45*864e5, score: 80, reasons:['45일 미접근','설치파일'] },
+    { name: 'kakao_bg.jpg', size: 524288, atimeMs: Date.now()-120*864e5, score: 75, reasons:['120일 미접근'] },
+    { name: 'bgm_loop.mp3', size: 4194304, atimeMs: Date.now()-80*864e5, score: 70, reasons:['80일 미접근'] },
+    { name: '강아지사진모음.zip', size: 52428800, atimeMs: Date.now()-95*864e5, score: 65, reasons:['95일 미접근','대용량'] },
+  ]
+};
+
+const MOCK_ORGANIZE = { moved: 8, moves: ['강아지사진모음.zip → DungeonSorted/압축/','report_final_진짜최종.pdf → DungeonSorted/문서/'], failed: [] };
+
+// ── 유틸 ──────────────────────────────────────────────────
+function fileItemKind(ext, isDirectory) {
+  if (isDirectory) return 'folder';
+  const e = ext.replace(/^\./, '').toLowerCase();
+  if (['png','jpg','jpeg','gif','webp','bmp','svg','ico','heic','avif'].includes(e)) return 'image';
+  if (['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','md','rtf','csv'].includes(e)) return 'doc';
+  if (['zip','rar','7z','tar','gz','bz2','xz'].includes(e)) return 'archive';
+  if (['mp4','mkv','webm','mov','avi','wmv','m4v'].includes(e)) return 'video';
+  if (['mp3','wav','flac','aac','ogg','m4a','wma'].includes(e)) return 'audio';
+  if (['js','ts','tsx','jsx','py','java','cpp','c','h','rs','go','html','css','json'].includes(e)) return 'code';
+  return 'other';
+}
+
+function formatBytes(n) {
+  if (n < 1024) return n + ' B';
+  const u = ['KB','MB','GB','TB']; let v = n/1024, i = 0;
+  while (v >= 1024 && i < u.length-1) { v/=1024; i++; }
+  return v.toFixed(i===0?0:1)+' '+u[i];
+}
+
+function idleDays(ms) { return Math.floor((Date.now()-ms)/(864e5)); }
+function xpToNext(lv) { return Math.max(40, Math.floor(45+lv*28)); }
+function levelProgress(totalXp) {
+  let lv=1, into=totalXp;
+  for(;;){ const need=xpToNext(lv); if(into<need) return{level:lv,into,need}; into-=need; lv++; }
+}
+
+function loadPersisted() {
+  const def = { totalXp:0,scans:0,organizes:0,deletedFiles:0,organizedFiles:0,streakDays:0,lastActivityDate:'',lastScanFileCount:-1,maxSingleDelete:0,unlockedAchievements:[],totalBytesFreed:0,fileTypeCounts:{} };
+  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? {...def,...JSON.parse(raw)} : def; } catch { return def; }
+}
+
+function savePersisted(p) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(p)); } catch {} }
+
+const ACHIEVEMENTS = [
+  { id:'first_kill', icon:'⚔️', name:'첫 처치', desc:'파일 1개 삭제', check:p=>p.deletedFiles>=1 },
+  { id:'cleaner', icon:'🧹', name:'청소왕', desc:'파일 10개 정리', check:p=>p.organizedFiles>=10 },
+  { id:'hunter', icon:'👾', name:'복제 사냥꾼', desc:'중복 10개 제거', check:p=>p.deletedFiles>=10 },
+  { id:'explorer', icon:'🗺️', name:'탐험가', desc:'던전 5회 탐색', check:p=>p.scans>=5 },
+  { id:'lv10', icon:'💎', name:'LV 10 달성', desc:'레벨 10 도달', check:p=>levelProgress(p.totalXp).level>=10 },
+  { id:'streak3', icon:'🔥', name:'연속 3일', desc:'3일 연속 정리', check:p=>p.streakDays>=3 },
+  { id:'dungeon_clear', icon:'💀', name:'던전 클리어', desc:'파일 0개 달성', check:p=>p.lastScanFileCount===0&&p.scans>0 },
+  { id:'big_haul', icon:'🏆', name:'대청소', desc:'한번에 5개 삭제', check:p=>p.maxSingleDelete>=5 },
+];
+
+// ── SVG 아이콘 ─────────────────────────────────────────────
+function crisp() { return 'shape-rendering:crispEdges'; }
+
+function MonsterSlime() {
+  return `<span class="rpgIconWrap"><svg width="32" height="32" viewBox="0 0 16 16" style="${crisp()}" class="rpgIcon">
+    <rect x="3" y="9" width="10" height="5" fill="#3d6f4a"/>
+    <rect x="2" y="8" width="12" height="2" fill="#52a064"/>
+    <rect x="4" y="6" width="8" height="3" fill="#5ec278"/>
+    <rect x="5" y="5" width="2" height="2" fill="#1a3d24"/>
+    <rect x="9" y="5" width="2" height="2" fill="#1a3d24"/>
+    <rect x="5" y="6" width="1" height="1" fill="#8ff0a8"/>
+    <rect x="10" y="6" width="1" height="1" fill="#8ff0a8"/>
+  </svg></span>`;
+}
+
+function MonsterBat() {
+  return `<span class="rpgIconWrap"><svg width="32" height="32" viewBox="0 0 16 16" style="${crisp()}" class="rpgIcon">
+    <rect x="6" y="6" width="4" height="5" fill="#3a3548"/>
+    <rect x="5" y="7" width="2" height="2" fill="#2a2535"/>
+    <rect x="9" y="7" width="2" height="2" fill="#2a2535"/>
+    <rect x="1" y="8" width="5" height="2" fill="#4a4360"/>
+    <rect x="10" y="8" width="5" height="2" fill="#4a4360"/>
+    <rect x="6" y="4" width="1" height="2" fill="#c9a44a"/>
+    <rect x="9" y="4" width="1" height="2" fill="#c9a44a"/>
+    <rect x="7" y="9" width="1" height="1" fill="#e8d080"/>
+    <rect x="8" y="9" width="1" height="1" fill="#e8d080"/>
+  </svg></span>`;
+}
+
+function MonsterMimic() {
+  return `<span class="rpgIconWrap"><svg width="32" height="32" viewBox="0 0 16 16" style="${crisp()}" class="rpgIcon">
+    <rect x="3" y="6" width="10" height="8" fill="#6b4a2a"/>
+    <rect x="3" y="5" width="10" height="2" fill="#8b6238"/>
+    <rect x="7" y="7" width="2" height="2" fill="#2a1a0e"/>
+    <rect x="4" y="10" width="8" height="2" fill="#4a3018"/>
+    <rect x="2" y="8" width="2" height="1" fill="#c9a44a"/>
+    <rect x="12" y="8" width="2" height="1" fill="#c9a44a"/>
+    <rect x="5" y="12" width="2" height="1" fill="#f0e0c8"/>
+    <rect x="9" y="12" width="2" height="1" fill="#f0e0c8"/>
+  </svg></span>`;
+}
+
+function FileTypeIcon(kind) {
+  const c = crisp();
+  const icons = {
+    folder: `<rect x="1" y="3" width="10" height="8" fill="#6a5a42"/><rect x="1" y="2" width="5" height="2" fill="#8a7858"/><rect x="2" y="5" width="8" height="5" fill="#4a3d2e"/>`,
+    image: `<rect x="5" y="1" width="2" height="2" fill="#7ec8ff"/><rect x="3" y="3" width="6" height="4" fill="#3a9cdd"/><rect x="4" y="7" width="4" height="3" fill="#1e6aa8"/><rect x="5" y="9" width="2" height="1" fill="#a8e8ff"/>`,
+    doc: `<rect x="3" y="1" width="6" height="10" fill="#d8c8a8"/><rect x="4" y="2" width="4" height="8" fill="#f0e8d0"/><rect x="4" y="3" width="4" height="1" fill="#6a5840"/><rect x="4" y="5" width="3" height="1" fill="#a09078"/><rect x="4" y="7" width="4" height="1" fill="#a09078"/>`,
+    archive: `<rect x="2" y="4" width="8" height="6" fill="#6b4a2a"/><rect x="2" y="3" width="8" height="2" fill="#8b6238"/><rect x="5" y="5" width="2" height="2" fill="#2a1a0e"/>`,
+    video: `<rect x="1" y="3" width="10" height="7" fill="#2a1a3a"/><rect x="2" y="4" width="8" height="5" fill="#5a3a78"/><rect x="3" y="5" width="2" height="2" fill="#c87aff"/><rect x="6" y="5" width="3" height="1" fill="#e8c0ff"/>`,
+    audio: `<rect x="2" y="1" width="2" height="9" fill="#3a3a48"/><rect x="4" y="2" width="5" height="2" fill="#6a8aff"/><rect x="4" y="5" width="5" height="2" fill="#6a8aff"/><rect x="4" y="8" width="5" height="2" fill="#6a8aff"/>`,
+    code: `<rect x="1" y="1" width="10" height="10" fill="#1a2430"/><rect x="2" y="2" width="2" height="2" fill="#5ee8a8"/><rect x="6" y="2" width="2" height="2" fill="#5ee8a8"/><rect x="4" y="5" width="4" height="1" fill="#e8a85e"/><rect x="3" y="8" width="6" height="1" fill="#5ec8e8"/>`,
+    other: `<rect x="4" y="2" width="4" height="8" fill="#4a5060"/><rect x="3" y="3" width="6" height="6" fill="#6a7088"/><rect x="5" y="4" width="2" height="3" fill="#a8b8e8"/>`,
+  };
+  return `<span class="rpgIconWrap"><svg width="24" height="24" viewBox="0 0 12 12" style="${c}" class="rpgIcon rpgIcon--item">${icons[kind]||icons.other}</svg></span>`;
+}
+
+// ── 상태 ───────────────────────────────────────────────────
+let persist = loadPersisted();
+let log = [];
+let busy = false;
+let scanResult = null;
+let analyzeResult = null;
+let err = null;
+let levelUpShow = null;
+let checkedRecs = new Set();
+let confirmOpen = false;
+let toasts = [];
+let newAchievements = [];
+let toastId = 0;
+
+function checkAchievements(p) {
+  const newOnes = ACHIEVEMENTS.filter(a => !p.unlockedAchievements.includes(a.id) && a.check(p));
+  if (newOnes.length > 0) {
+    newOnes.forEach(a => pushToast('success', `업적 달성! ${a.icon} ${a.name}`, a.desc));
+    newAchievements = [...newAchievements, ...newOnes];
+    setTimeout(() => { newAchievements = []; render(); }, 4000);
+    return { ...p, unlockedAchievements: [...p.unlockedAchievements, ...newOnes.map(a=>a.id)] };
+  }
+  return p;
+}
+
+function pushLog(line) { log = [line, ...log].slice(0,12); }
+
+function pushToast(type, title, meta) {
+  const id = ++toastId;
+  toasts = [...toasts.slice(-3), {id, type, title, meta}];
+  render();
+  setTimeout(() => { toasts = toasts.filter(t=>t.id!==id); render(); }, 5000);
+}
+
+function dismissToast(id) { toasts = toasts.filter(t=>t.id!==id); render(); }
+
+function showLevelUp(lv) {
+  levelUpShow = lv; render();
+  setTimeout(() => { levelUpShow = null; render(); }, 3200);
+}
+
+// ── 액션 ───────────────────────────────────────────────────
+async function handleScan() {
+  if (busy) return;
+  busy = true; err = null; render();
+  await new Promise(r => setTimeout(r, 800));
+  const before = levelProgress(persist.totalXp).level;
+  scanResult = JSON.parse(JSON.stringify(MOCK_SCAN));
+  const files = scanResult.items.filter(i => !i.isDirectory);
+  const xp = Math.min(24, 3+files.length);
+  persist = checkAchievements({...persist, totalXp:persist.totalXp+xp, scans:persist.scans+1, lastScanFileCount:files.length});
+  savePersisted(persist);
+  const after = levelProgress(persist.totalXp).level;
+  if (after > before) showLevelUp(after);
+  const oldFiles = files.filter(f=>idleDays(f.mtimeMs)>=30);
+  if (oldFiles.length>0) pushToast('warn', `${oldFiles.length}개 파일이 30일 이상 방치됨`, '분석 탭에서 확인하고 처치하세요');
+  pushLog(`탐색 완료 · 루트 파일 ${files.length}개 · +${xp} XP`);
+  busy = false; render();
+}
+
+async function handleAnalyze() {
+  if (busy || !scanResult) return;
+  busy = true; err = null; checkedRecs = new Set(); render();
+  await new Promise(r => setTimeout(r, 1000));
+  const before = levelProgress(persist.totalXp).level;
+  analyzeResult = JSON.parse(JSON.stringify(MOCK_ANALYZE));
+  const gain = Math.min(44, 8+analyzeResult.duplicateGroups.length*4+analyzeResult.recommendations.length);
+  persist = checkAchievements({...persist, totalXp:persist.totalXp+gain});
+  savePersisted(persist);
+  const after = levelProgress(persist.totalXp).level;
+  if (after > before) showLevelUp(after);
+  pushLog(`탐지 완료 · 중복 ${analyzeResult.duplicateGroups.length}무리 · 추천 ${analyzeResult.recommendations.length}개 · +${gain} XP`);
+  if (analyzeResult.duplicateGroups.length>0) pushToast('warn',`중복 파일 ${analyzeResult.duplicateGroups.length}무리 발견!`,'복제 몬스터를 처치하세요');
+  const danger = analyzeResult.recommendations.filter(r=>r.score>=80);
+  if (danger.length>0) pushToast('danger',`위험도 높은 파일 ${danger.length}개!`, danger.map(r=>r.name).slice(0,2).join(', '));
+  busy = false; render();
+}
+
+async function handleOrganize() {
+  if (busy || !analyzeResult) return;
+  busy = true; err = null; render();
+  await new Promise(r => setTimeout(r, 900));
+  const before = levelProgress(persist.totalXp).level;
+  const res = MOCK_ORGANIZE;
+  const xp = res.moved*18 + (res.moved>0?10:4);
+  persist = checkAchievements({...persist, totalXp:persist.totalXp+xp, organizes:persist.organizes+1, organizedFiles:persist.organizedFiles+res.moved});
+  savePersisted(persist);
+  const after = levelProgress(persist.totalXp).level;
+  if (after > before) showLevelUp(after);
+  pushLog(`정리 성공 · ${res.moved}개 이동 · +${xp} XP`);
+  pushToast('success', `${res.moved}개 아이템 정리 완료!`, `+${xp} XP 획득`);
+  // 스캔 결과 업데이트 (정리 후 파일 줄어든 것처럼)
+  scanResult = { ...scanResult, items: scanResult.items.filter(i=>i.isDirectory || idleDays(i.mtimeMs)<30) };
+  busy = false; render();
+}
+
+async function handleDeleteSelected() {
+  if (busy || checkedRecs.size===0) return;
+  confirmOpen = false; busy = true; render();
+  await new Promise(r => setTimeout(r, 700));
+  const before = levelProgress(persist.totalXp).level;
+  const recMap = new Map((analyzeResult?.recommendations||[]).map(r=>[r.name,r]));
+  const totalBytes = [...checkedRecs].reduce((s,n)=>s+(recMap.get(n)?.size||0),0);
+  const deleted = checkedRecs.size;
+  const xp = deleted*20;
+  persist = checkAchievements({...persist, totalXp:persist.totalXp+xp, deletedFiles:persist.deletedFiles+deleted, maxSingleDelete:Math.max(persist.maxSingleDelete,deleted), totalBytesFreed:persist.totalBytesFreed+totalBytes});
+  savePersisted(persist);
+  const after = levelProgress(persist.totalXp).level;
+  if (after > before) showLevelUp(after);
+  pushLog(`처치 완료 · ${deleted}개 삭제 · +${xp} XP`);
+  pushToast('success', `${deleted}개 파일 처치 완료!`, `${formatBytes(totalBytes)} 확보 · +${xp} XP`);
+  // 목업: 삭제된 항목 제거
+  analyzeResult = { ...analyzeResult, recommendations: analyzeResult.recommendations.filter(r=>!checkedRecs.has(r.name)) };
+  scanResult = { ...scanResult, items: scanResult.items.filter(i=>!checkedRecs.has(i.name)) };
+  checkedRecs = new Set();
+  busy = false; render();
+}
+
+// ── 렌더 ───────────────────────────────────────────────────
+function render() {
+  const prog = levelProgress(persist.totalXp);
+  const barPct = Math.min(100, (prog.into/prog.need)*100);
+  const fileRows = scanResult ? scanResult.items.filter(i=>!i.isDirectory) : [];
+  const dirCount = scanResult ? scanResult.items.filter(i=>i.isDirectory).length : 0;
+  const unlockedCount = persist.unlockedAchievements.length;
+
+  // 파일 타입별 통계
+  let fileTypeStats = [];
+  if (scanResult) {
+    const counts = {};
+    scanResult.items.filter(i=>!i.isDirectory).forEach(f => {
+      const e = f.ext.replace('.','').toLowerCase()||'other';
+      const cat = ['png','jpg','jpeg','gif','webp','heic'].includes(e)?'이미지':['pdf','doc','docx','xls','xlsx','ppt','pptx','txt'].includes(e)?'문서':['zip','rar','7z','tar','gz'].includes(e)?'압축':['mp4','mkv','mov','avi'].includes(e)?'영상':['mp3','wav','flac','aac'].includes(e)?'오디오':'기타';
+      counts[cat] = (counts[cat]||0)+1;
+    });
+    fileTypeStats = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  }
+  const maxFT = fileTypeStats[0]?.[1]||1;
+
+  document.getElementById('root').innerHTML = `
+  <div class="dungeon--rpg">
+    <div class="dungeon__toastWrap" aria-live="polite">
+      ${toasts.map(t=>`
+        <div class="dungeon__toast dungeon__toast--${t.type}">
+          <span class="dungeon__toastIcon">${t.type==='danger'?'⚠️':t.type==='warn'?'🕐':'✅'}</span>
+          <div class="dungeon__toastBody"><p class="dungeon__toastTitle">${t.title}</p><p class="dungeon__toastMeta">${t.meta}</p></div>
+          <button class="dungeon__toastClose" onclick="dismissToast(${t.id})">✕</button>
+        </div>`).join('')}
+    </div>
+
+    ${confirmOpen ? `
+    <div class="dungeon__confirmOverlay">
+      <div class="dungeon__confirmBox">
+        <p class="dungeon__confirmTitle">⚔️ 선택 파일을 처치할까요?</p>
+        <p class="dungeon__confirmSub">${checkedRecs.size}개 파일이 영구 삭제됩니다. 복구할 수 없어요!</p>
+        <ul class="dungeon__confirmList">
+          ${[...checkedRecs].slice(0,5).map(n=>`<li>${n}</li>`).join('')}
+          ${checkedRecs.size>5?`<li>외 ${checkedRecs.size-5}개...</li>`:''}
+        </ul>
+        <div class="dungeon__confirmBtns">
+          <button class="dungeon__btn primary" onclick="handleDeleteSelected()">처치 확인</button>
+          <button class="dungeon__btn" onclick="confirmOpen=false;render()">취소</button>
+        </div>
+      </div>
+    </div>` : ''}
+
+    ${levelUpShow !== null ? `
+    <div class="levelUpOverlay">
+      <div class="levelUpOverlay__flash"></div>
+      <div class="levelUpCard">
+        <p class="levelUpCard__pre">던전 정복도 상승</p>
+        <p class="levelUpCard__title pixelFont-large">LEVEL UP!</p>
+        <p class="levelUpCard__lv pixelFont-medium">LV ${levelUpShow}</p>
+        <div class="levelUpCard__gems"><span></span><span></span><span></span></div>
+      </div>
+    </div>` : ''}
+
+    <div class="dungeon__vignette"></div>
+
+    <header class="dungeon__hero">
+      <div class="dungeon__heroCharacters">
+        <figure class="dungeon__heroCharacter"><img src="${GREY}" alt="회색 고양이"/></figure>
+        <figure class="dungeon__heroCharacter"><img src="${CALICO}" alt="삼색 고양이"/></figure>
+        <figure class="dungeon__heroCharacter"><img src="${SHIH}" alt="시추"/></figure>
+      </div>
+      <p class="dungeon__badge pixelFont-pill">demo · mock data</p>
+      <h1 class="dungeon__title pixelFont">Download Dungeon RPG</h1>
+      <p class="dungeon__subtitle">아무렇게나 쌓여가는 다운로드 던전, 아이템(파일)을 정리하면 경험치가 쌓입니다. 이 데모 버전은 가상 데이터로 동작합니다.</p>
+    </header>
+
+    <section class="dungeon__frame dungeon__status">
+      <div class="dungeon__frameInner">
+        <div class="dungeon__levelRow">
+          <span class="dungeon__lv pixelFont-medium">LV ${prog.level}</span>
+          <span class="dungeon__xpnums ${prog.into>=prog.need*0.92?'dungeon__xpnums--pulse':''}">
+            <span class="dungeon__xpLabel">EXP</span> <span class="dungeon__xpfrac">${prog.into}/${prog.need}</span>
+          </span>
+        </div>
+        <div class="dungeon__bar">
+          <div class="dungeon__barBack"></div>
+          <div class="dungeon__barChunks">
+            ${Array.from({length:18},(_,i)=>`<span class="dungeon__barChunk ${barPct>(i/18)*100?'on':''}"></span>`).join('')}
+          </div>
+        </div>
+        <p class="dungeon__stats">
+          <span class="dungeon__pill">전체 경험치<strong>${persist.totalXp}</strong></span>
+          <span class="dungeon__pill">탐색<strong>${persist.scans}</strong></span>
+          <span class="dungeon__pill">정복<strong>${persist.organizes}</strong></span>
+          <span class="dungeon__pill">처치<strong>${persist.deletedFiles}</strong></span>
+          <span class="dungeon__pill">확보<strong>${formatBytes(persist.totalBytesFreed)}</strong></span>
+        </p>
+      </div>
+    </section>
+
+    <section class="dungeon__actions">
+      <button class="dungeon__btn primary" ${busy?'disabled':''} onclick="handleScan()">
+        ${MonsterBat()}
+        <span class="dungeon__btnText" style="color:#f4fff4;-webkit-text-fill-color:#f4fff4">다운로드 던전 탐색${busy?' (처리 중)':''}</span>
+      </button>
+      <button class="dungeon__btn dungeon__btn--violet" ${busy||!scanResult?'disabled':''} onclick="handleAnalyze()">
+        ${MonsterMimic()}
+        <span class="dungeon__btnText" style="color:#f1e9ff;-webkit-text-fill-color:#f1e9ff">${!scanResult?'🔒 탐색 후 분석 가능':`파일분석${busy?' (처리 중)':''}`}</span>
+      </button>
+      <button class="dungeon__btn" ${busy||!analyzeResult?'disabled':''} onclick="handleOrganize()">
+        ${MonsterSlime()}
+        <span class="dungeon__btnText" style="color:#fff7ff;-webkit-text-fill-color:#fff7ff">${!analyzeResult?'🔒 분석 후 정리 가능':`파일정리${busy?' (처리 중)':''}`}</span>
+      </button>
+    </section>
+
+    ${err?`<p class="dungeon__err">${err}</p>`:''}
+
+    <section class="dungeon__frame dungeon__panel">
+      <div class="dungeon__frameInner">
+        <h2 class="dungeon__h2">업적 · ${unlockedCount}/${ACHIEVEMENTS.length}</h2>
+        <div class="dungeon__achievements">
+          ${ACHIEVEMENTS.map(a => {
+            const unlocked = persist.unlockedAchievements.includes(a.id);
+            const isNew = newAchievements.some(n=>n.id===a.id);
+            return `<div class="dungeon__ach ${unlocked?'dungeon__ach--unlocked':'dungeon__ach--locked'} ${isNew?'dungeon__ach--new':''}">
+              <span class="dungeon__achIcon">${a.icon}</span>
+              <div class="dungeon__achInfo">
+                <p class="dungeon__achName">${a.name}</p>
+                <p class="dungeon__achDesc">${a.desc}</p>
+                ${unlocked?'<span class="dungeon__achBadge">달성!</span>':''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </section>
+
+    ${scanResult ? `
+    <section class="dungeon__frame dungeon__panel">
+      <div class="dungeon__frameInner">
+        <h2 class="dungeon__h2">던전 통계</h2>
+        <div class="dungeon__statsGrid">
+          <div class="dungeon__statCard"><p class="dungeon__statVal">${formatBytes(persist.totalBytesFreed)}</p><p class="dungeon__statLabel">총 확보 용량</p></div>
+          <div class="dungeon__statCard"><p class="dungeon__statVal">${persist.deletedFiles}</p><p class="dungeon__statLabel">처치한 파일</p></div>
+          <div class="dungeon__statCard"><p class="dungeon__statVal">${persist.organizedFiles}</p><p class="dungeon__statLabel">정리한 파일</p></div>
+          <div class="dungeon__statCard"><p class="dungeon__statVal">LV ${prog.level}</p><p class="dungeon__statLabel">현재 레벨</p></div>
+        </div>
+        ${fileTypeStats.length>0?`
+        <div class="dungeon__barChart">
+          <p class="dungeon__h3" style="margin-bottom:0.6rem">파일 타입 분포</p>
+          ${fileTypeStats.map(([cat,count])=>`
+            <div class="dungeon__barRow">
+              <span class="dungeon__barLabel">${cat}</span>
+              <div class="dungeon__barTrack"><div class="dungeon__barFill" style="width:${(count/maxFT)*100}%"></div></div>
+              <span class="dungeon__barNum">${count}개</span>
+            </div>`).join('')}
+        </div>`:''}
+      </div>
+    </section>` : ''}
+
+    <section class="dungeon__frame dungeon__panel">
+      <div class="dungeon__frameInner">
+        <h2 class="dungeon__h2">맵 스캔 로그</h2>
+        ${!scanResult ? '<p class="dungeon__muted">아직 던전을 밝히지 않았습니다.</p>' : `
+          <p class="dungeon__path"><span class="dungeon__pathLabel">거점</span><code>${scanResult.root}</code></p>
+          <p class="dungeon__summary">발견한 전리품(파일) <strong>${fileRows.length}</strong> · 구역(폴더) <strong>${dirCount}</strong></p>
+          <div class="dungeon__tableWrap">
+            <table class="dungeon__table">
+              <thead><tr><th class="colIcon"></th><th>전리품</th><th>표식</th><th>무게</th></tr></thead>
+              <tbody>
+                ${scanResult.items.map(row => {
+                  const kind = fileItemKind(row.ext, row.isDirectory);
+                  const idle = idleDays(row.mtimeMs);
+                  return `<tr class="${idle>=30&&!row.isDirectory?'dungeon__rowStale':''}">
+                    <td class="colIcon">${FileTypeIcon(kind)}</td>
+                    <td class="dungeon__cellName">${row.name}${idle>=30&&!row.isDirectory?`<span class="dungeon__idleTag">${idle}일 방치</span>`:''}
+                    </td>
+                    <td><span class="dungeon__typeTag">${row.isDirectory?'구역':(row.ext||'???')}</span></td>
+                    <td>${row.isDirectory?'—':formatBytes(row.size)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`}
+      </div>
+    </section>
+
+    <section class="dungeon__frame dungeon__panel dungeon__panel--log">
+      <div class="dungeon__frameInner">
+        <h2 class="dungeon__h2">모험 일지</h2>
+        ${log.length===0?'<p class="dungeon__muted">기록된 이야기가 없습니다.</p>':
+          `<ul class="dungeon__log">${log.map(line=>`<li><span class="dungeon__logBullet"></span>${line}</li>`).join('')}</ul>`}
+      </div>
+    </section>
+
+    <section class="dungeon__frame dungeon__panel dungeon__panel--insight">
+      <div class="dungeon__frameInner">
+        <h2 class="dungeon__h2">중복 탐지 · AI 추천(로컬)</h2>
+        ${!analyzeResult ? '<p class="dungeon__muted">아직 분석 기록이 없습니다.</p>' : `
+          <p class="dungeon__summary">스캔 파일 <strong>${analyzeResult.scannedFileCount}</strong>개 · 중복 <strong>${analyzeResult.duplicateGroups.length}</strong>무리 · 추천 <strong>${analyzeResult.recommendations.length}</strong>개</p>
+          <div class="dungeon__insightGrid">
+            <div class="dungeon__insightCard">
+              <h3 class="dungeon__h3">복제 몬스터(파일명+용량)</h3>
+              ${analyzeResult.duplicateGroups.length===0?'<p class="dungeon__muted">중복이 보이지 않습니다.</p>':
+                `<ul class="dungeon__threatList">
+                  ${analyzeResult.duplicateGroups.slice(0,8).map(g=>`
+                    <li><span class="dungeon__threatTitle">${g.name}</span>
+                    <span class="dungeon__threatMeta">${g.count}회 · ${formatBytes(g.size)}</span></li>`).join('')}
+                </ul>`}
+            </div>
+            <div class="dungeon__insightCard">
+              <h3 class="dungeon__h3">AI 휴리스틱 추천(외부 API 없음)</h3>
+              ${analyzeResult.recommendations.length===0?'<p class="dungeon__muted">지금은 추천 대상이 없습니다.</p>':
+                `<div class="dungeon__recHeader">
+                  <label class="dungeon__checkAll">
+                    <input type="checkbox" ${checkedRecs.size===analyzeResult.recommendations.length?'checked':''} onchange="toggleAllRecs()"/>
+                    전체 선택
+                  </label>
+                  ${checkedRecs.size>0?`<button class="dungeon__btn dungeon__btn--danger dungeon__btn--sm" onclick="confirmOpen=true;render()">⚔️ 선택 ${checkedRecs.size}개 처치</button>`:''}
+                </div>
+                <ul class="dungeon__threatList">
+                  ${analyzeResult.recommendations.slice(0,10).map(item=>`
+                    <li class="${checkedRecs.has(item.name)?'dungeon__threatItem--checked':''}">
+                      <label class="dungeon__threatCheck">
+                        <input type="checkbox" ${checkedRecs.has(item.name)?'checked':''} onchange="toggleRec('${item.name}')"/>
+                        <span class="dungeon__threatTitle">${item.name} <span class="dungeon__scoreBadge ${item.score>=80?'dungeon__scoreBadge--danger':''}">위험도 ${item.score}</span></span>
+                      </label>
+                      <span class="dungeon__threatMeta">${formatBytes(item.size)} · ${idleDays(item.atimeMs)}일 미접근 · ${item.reasons.join(', ')}</span>
+                    </li>`).join('')}
+                </ul>`}
+            </div>
+          </div>`}
+      </div>
+    </section>
+
+    <footer class="dungeon__foot">
+      <p>데모 버전 · 실제 파일 삭제/이동 없음 · 가상 데이터로 동작합니다.</p>
+    </footer>
+  </div>`;
+}
+
+function toggleRec(name) {
+  if (checkedRecs.has(name)) checkedRecs.delete(name); else checkedRecs.add(name);
+  render();
+}
+
+function toggleAllRecs() {
+  if (!analyzeResult) return;
+  const all = analyzeResult.recommendations.map(r=>r.name);
+  if (checkedRecs.size===all.length) checkedRecs = new Set(); else checkedRecs = new Set(all);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
